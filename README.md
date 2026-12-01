@@ -173,7 +173,7 @@ mkdir -p /tmp/igo-core-results
 rosrun igo_local_planner igo_scenarios /tmp/igo-core-results 0.18 1.2 31
 ```
 
-后一条命令依次指定输出目录、制动减速度、响应延迟和随机种子，并保存轨迹、参考线及障碍 CSV。
+后一条命令依次指定输出目录、制动减速度、响应延迟和随机种子，并保存轨迹、参考线及障碍 CSV。请先创建可写的输出目录。创建或写出 CSV 失败时，命令返回非零退出码。
 
 插件装载检查使用真实 `pluginlib` 按导出的名称创建插件实例，不初始化代价地图，也不需要 ROS master：
 
@@ -181,7 +181,7 @@ rosrun igo_local_planner igo_scenarios /tmp/igo-core-results 0.18 1.2 31
 rosrun igo_local_planner igo_plugin_load_check
 ```
 
-这两个检查注册为 CTest 测试，可在上述工作区构建后运行：
+核心场景、CSV 输出错误和插件装载检查已注册为 CTest 测试，可在上述工作区构建后运行：
 
 ```bash
 cd ~/igo_ws/build

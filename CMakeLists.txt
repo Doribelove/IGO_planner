@@ -13,9 +13,12 @@ add_executable(igo_plugin_load_check test/plugin_load_check.cpp)
 add_dependencies(igo_plugin_load_check igo_local_planner ${catkin_EXPORTED_TARGETS})
 target_link_libraries(igo_plugin_load_check ${catkin_LIBRARIES})
 if(CATKIN_ENABLE_TESTING)
-  # These two master-free checks are CTest tests. Run from the workspace with:
+  # These master-free checks are CTest tests. Run from the workspace with:
   # (cd build && ctest -R '^igo_' --output-on-failure)
   add_test(NAME igo_scenarios COMMAND $<TARGET_FILE:igo_scenarios>)
+  # The executable itself cannot be used as a directory for CSV exports.
+  add_test(NAME igo_scenarios_output_error COMMAND $<TARGET_FILE:igo_scenarios> $<TARGET_FILE:igo_scenarios>)
+  set_tests_properties(igo_scenarios_output_error PROPERTIES WILL_FAIL TRUE)
   add_test(NAME igo_plugin_load_check COMMAND ${CATKIN_ENV} $<TARGET_FILE:igo_plugin_load_check>)
 endif()
 catkin_install_python(PROGRAMS scripts/ros_simulation.py scripts/run_simulation.py
