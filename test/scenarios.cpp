@@ -24,16 +24,28 @@ std::vector<State> line(double length,int gear=1) {
   for(double t=0;t<=length+.0001;t+=.1) path.push_back({gear*t,0,0,0,0});
   return path;
 }
+std::ofstream open_csv(const std::string& path) {
+  std::ofstream file(path);
+  if (!file) throw std::runtime_error("Cannot open scenario CSV: " + path);
+  file.exceptions(std::ios::failbit | std::ios::badbit);
+  return file;
+}
 void closed_loop(const char* name,const std::vector<State>& path,Parameters p,Grid g,int gear,int steps=400) {
   Optimizer optimizer(optimizer_seed);State s=path.front();size_t nearest=0;std::vector<double> times;
-  std::ofstream trace,reference,world;
+  std::ofstream trace;
   if(!output.empty()) {
-    trace.open(output+"/"+name+"_trace.csv");trace<<"time,x,y,yaw,v,omega\n0,"<<s.x<<","<<s.y<<","<<s.yaw<<",0,0\n";
-    reference.open(output+"/"+name+"_reference.csv");reference<<"x,y,yaw\n";
+    const auto prefix = output + "/" + name;
+    trace = open_csv(prefix + "_trace.csv");
+    trace<<"time,x,y,yaw,v,omega\n0,"<<s.x<<","<<s.y<<","<<s.yaw<<",0,0\n";
+    auto reference = open_csv(prefix + "_reference.csv");
+    reference<<"x,y,yaw\n";
     for(auto q:path) reference<<q.x<<","<<q.y<<","<<q.yaw<<"\n";
-    world.open(output+"/"+name+"_obstacles.csv");world<<"x,y,cost\n";
+    reference.close();
+    auto world = open_csv(prefix + "_obstacles.csv");
+    world<<"x,y,cost\n";
     for(unsigned y=0;y<g.height;++y) for(unsigned x=0;x<g.width;++x)
       if(g.cells[y*g.width+x]) world<<g.origin_x+(x+.5)*g.resolution<<","<<g.origin_y+(y+.5)*g.resolution<<","<<int(g.cells[y*g.width+x])<<"\n";
+    world.close();
   }
   bool reached=false;double peak_cross=0,distance=0;int forward=0,reverse=0;
   for(int k=0;k<steps;++k) {
@@ -60,9 +72,10 @@ void closed_loop(const char* name,const std::vector<State>& path,Parameters p,Gr
     State next=Optimizer::advance(s,r.command,p.period,p);
     require(g.footprint(next,footprint),"simulated footprint collision");
     distance+=std::hypot(next.x-s.x,next.y-s.y);s=next;
-    if(trace) trace<<(k+1)*p.period<<","<<s.x<<","<<s.y<<","<<s.yaw<<","<<s.v<<","<<s.omega<<"\n";
+    if(trace.is_open()) trace<<(k+1)*p.period<<","<<s.x<<","<<s.y<<","<<s.yaw<<","<<s.v<<","<<s.omega<<"\n";
     if(std::hypot(s.x-path.back().x,s.y-path.back().y)<.25 && std::abs(angle(s.yaw-path.back().yaw))<.25) {reached=true;break;}
   }
+  if (trace.is_open()) trace.close();
   std::sort(times.begin(),times.end());
   std::cout<<"{\"case\":\""<<name<<"\",\"reached\":"<<(reached?"true":"false")
     <<",\"steps\":"<<times.size()<<",\"x\":"<<s.x<<",\"y\":"<<s.y<<",\"yaw\":"<<s.yaw
