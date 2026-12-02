@@ -24,6 +24,46 @@ std::vector<State> line(double length,int gear=1) {
   for(double t=0;t<=length+.0001;t+=.1) path.push_back({gear*t,0,0,0,0});
   return path;
 }
+void footprint_cell_contacts() {
+  Grid g;
+  g.width = g.height = 5;
+  g.resolution = 1.;
+  g.origin_x = g.origin_y = -2.;
+  g.cells.resize(g.width * g.height);
+  const State pose{.5, .5, 0.};
+  const std::vector<Point> square{{-.5, -.5}, {.5, -.5}, {.5, .5}, {-.5, .5}};
+  const std::vector<Point> inset{{-.49, -.49}, {.49, -.49}, {.49, .49}, {-.49, .49}};
+  for (int y = 1; y <= 3; ++y) {
+    for (int x = 1; x <= 3; ++x) {
+      if (x == 2 && y == 2) continue;
+      auto& cell = g.cells[y * g.width + x];
+      cell = 254;
+      g.prepare();
+      require(!g.footprint(pose, square), "missed edge or corner contact with adjacent cell");
+      require(g.footprint(pose, inset), "clearance to adjacent cell treated as contact");
+      cell = 0;
+    }
+  }
+  g.cells[g.width + 1] = 254;
+  g.prepare();
+  const std::vector<Point> triangle{{-.5, .5}, {.5, -.5}, {.5, .5}};
+  require(g.footprint(pose, triangle), "empty corner of footprint bounding box treated as contact");
+  g.cells[g.width + 1] = 0;
+  g.prepare();
+  require(g.footprint({-1.5, -1.5, 0.}, square), "footprint touching lower map boundary rejected");
+  require(!g.footprint({2.5, 2.5, 0.}, square), "footprint on the excluded upper map boundary accepted");
+
+  g.resolution = .1;
+  g.origin_x = .7;
+  g.origin_y = 0.;
+  g.cells[g.width + 2] = 254;
+  g.prepare();
+  const double edge = g.origin_x + 2 * g.resolution;
+  std::vector<Point> box{{.81, .11}, {edge, .11}, {edge, .19}, {.81, .19}};
+  require(!g.footprint({}, box), "rounded-down grid coordinate skipped an edge contact");
+  box[1].x = box[2].x = std::nextafter(edge, g.origin_x);
+  require(g.footprint({}, box), "roundoff closed a real gap to an occupied cell");
+}
 std::ofstream open_csv(const std::string& path) {
   std::ofstream file(path);
   if (!file) throw std::runtime_error("Cannot open scenario CSV: " + path);
@@ -121,6 +161,7 @@ int main(int argc,char** argv) {
     Parameters p;Grid g=grid();Optimizer optimizer;
     if(argc>3) {p.deceleration=std::stod(argv[2]);p.stopping_delay=std::stod(argv[3]);}
     if(argc>4) optimizer_seed=static_cast<unsigned>(std::stoul(argv[4]));
+    footprint_cell_contacts();
     // A point inside the large front attachment must collide even when all
     // polygon vertices and the vehicle centre are free.
     obstacle(g,.85,.15,.95,.25);require(!g.footprint({},footprint),"interior obstacle missed");
