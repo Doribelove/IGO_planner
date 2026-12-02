@@ -183,9 +183,21 @@ bool Grid::footprint(const State& s,const std::vector<Point>& polygon,double* co
             s.y+std::sin(s.yaw)*p.x+std::cos(s.yaw)*p.y};world.push_back(q);
     xmin=std::min(xmin,q.x);xmax=std::max(xmax,q.x);ymin=std::min(ymin,q.y);ymax=std::max(ymax,q.y);
   }
-  const int x0=int(std::floor((xmin-origin_x)/resolution)),x1=int(std::floor((xmax-origin_x)/resolution));
-  const int y0=int(std::floor((ymin-origin_y)/resolution)),y1=int(std::floor((ymax-origin_y)/resolution));
-  if(x0<0||y0<0||x1>=int(width)||y1>=int(height)) return false;
+  if (xmin < origin_x || ymin < origin_y || xmax >= origin_x + width * resolution ||
+      ymax >= origin_y + height * resolution) return false;
+  // A grid line belongs to both closed cells for collision checks. Compare
+  // their edges in world coordinates so division rounding cannot skip a contact.
+  auto cell_at = [&](double value, double origin) {
+    const int i = int(std::floor((value - origin) / resolution));
+    if (value < origin + i * resolution) return i - 1;
+    return value >= origin + (i + 1) * resolution ? i + 1 : i;
+  };
+  auto first_cell = [&](double value, double origin) {
+    const int i = cell_at(value, origin);
+    return i > 0 && value == origin + i * resolution ? i - 1 : i;
+  };
+  const int x0 = first_cell(xmin, origin_x), x1 = cell_at(xmax, origin_x);
+  const int y0 = first_cell(ymin, origin_y), y1 = cell_at(ymax, origin_y);
   const unsigned stride=width+1;
   const auto sum=integral[(y1+1)*stride+x1+1]+integral[y0*stride+x0]-
                  integral[y0*stride+x1+1]-integral[(y1+1)*stride+x0];
