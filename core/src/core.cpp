@@ -13,17 +13,33 @@ double wheel_angle(const State& s,const Parameters& p) {
   if(std::isfinite(s.steering)) return s.steering;
   return std::abs(s.v)>1e-8?std::atan(p.wheelbase*s.omega/s.v):0.;
 }
-bool overlap(const std::vector<Point>& p,double x,double y,double half) {
-  // SAT for a convex footprint and a closed grid cell, including cell interior.
-  for(size_t i=0;i<p.size();++i) {
-    const auto &a=p[i], &b=p[(i+1)%p.size()];
-    const double nx=-(b.y-a.y),ny=b.x-a.x;
-    double lo=1e100,hi=-1e100;
-    for(auto q:p) { double d=q.x*nx+q.y*ny; lo=std::min(lo,d);hi=std::max(hi,d); }
-    const double center=x*nx+y*ny,r=half*(std::abs(nx)+std::abs(ny));
-    if(center+r<lo-1e-9 || center-r>hi+1e-9) return false;
+bool overlap(const std::vector<Point>& polygon, Point lower, Point upper, double rounding_scale) {
+  // The cell bounding box already checks the world X/Y axes. Use coordinates
+  // relative to the edge for the remaining separating axes.
+  for (size_t i = 0; i < polygon.size(); ++i) {
+    const auto& a = polygon[i];
+    const auto& b = polygon[(i + 1) % polygon.size()];
+    const double nx = a.y - b.y;
+    const double ny = b.x - a.x;
+    auto project = [&](double x, double y) {
+      return (x - a.x) * nx + (y - a.y) * ny;
+    };
+    const auto cell_lo = project(nx >= 0 ? lower.x : upper.x, ny >= 0 ? lower.y : upper.y);
+    const auto cell_hi = project(nx >= 0 ? upper.x : lower.x, ny >= 0 ? upper.y : lower.y);
+    const auto roundoff = rounding_scale * (std::abs(nx) + std::abs(ny));
+    // The edge's own vertex projects to zero. Only the farthest polygon
+    // projection on the cell's side can separate these closed intervals.
+    if (cell_lo > roundoff) {
+      if (std::none_of(polygon.begin(), polygon.end(), [&](const Point& p) {
+            return project(p.x, p.y) >= cell_lo - roundoff;
+          })) return false;
+    } else if (cell_hi < -roundoff) {
+      if (std::none_of(polygon.begin(), polygon.end(), [&](const Point& p) {
+            return project(p.x, p.y) <= cell_hi + roundoff;
+          })) return false;
+    }
   }
-  return true; // world X/Y axes already tested by the cell bounding box
+  return true;
 }
 struct Match { double distance=0,yaw=0,arc=0; size_t index=0; };
 Match nearest(const State& s,const std::vector<State>& path,const std::vector<double>& arc,
@@ -176,21 +192,42 @@ bool Grid::blocked(int x,int y) const {
 }
 bool Grid::footprint(const State& s,const std::vector<Point>& polygon,double* cost) const {
   if(polygon.size()<3 || integral.empty() || !std::isfinite(s.x+s.y+s.yaw)) return false;
-  std::vector<Point> world;world.reserve(polygon.size());
+  std::vector<Point> world;world.reserve(polygon.size() + (cost ? 1 : 0));
+  const double c = std::cos(s.yaw), sn = std::sin(s.yaw);
   double xmin=1e100,xmax=-1e100,ymin=1e100,ymax=-1e100;
   for(auto p:polygon) {
-    Point q{s.x+std::cos(s.yaw)*p.x-std::sin(s.yaw)*p.y,
-            s.y+std::sin(s.yaw)*p.x+std::cos(s.yaw)*p.y};world.push_back(q);
+    Point q{s.x+c*p.x-sn*p.y, s.y+sn*p.x+c*p.y};world.push_back(q);
     xmin=std::min(xmin,q.x);xmax=std::max(xmax,q.x);ymin=std::min(ymin,q.y);ymax=std::max(ymax,q.y);
   }
-  const int x0=int(std::floor((xmin-origin_x)/resolution)),x1=int(std::floor((xmax-origin_x)/resolution));
-  const int y0=int(std::floor((ymin-origin_y)/resolution)),y1=int(std::floor((ymax-origin_y)/resolution));
-  if(x0<0||y0<0||x1>=int(width)||y1>=int(height)) return false;
+  if (xmin < origin_x || ymin < origin_y || xmax >= origin_x + width * resolution ||
+      ymax >= origin_y + height * resolution) return false;
+  // A grid line belongs to both closed cells for collision checks. Compare
+  // their edges in world coordinates so division rounding cannot skip a contact.
+  auto cell_at = [&](double value, double origin) {
+    const int i = int(std::floor((value - origin) / resolution));
+    if (value < origin + i * resolution) return i - 1;
+    return value >= origin + (i + 1) * resolution ? i + 1 : i;
+  };
+  auto first_cell = [&](double value, double origin) {
+    const int i = cell_at(value, origin);
+    return i > 0 && value == origin + i * resolution ? i - 1 : i;
+  };
+  const int x0 = first_cell(xmin, origin_x), x1 = cell_at(xmax, origin_x);
+  const int y0 = first_cell(ymin, origin_y), y1 = cell_at(ymax, origin_y);
   const unsigned stride=width+1;
   const auto sum=integral[(y1+1)*stride+x1+1]+integral[y0*stride+x0]-
                  integral[y0*stride+x1+1]-integral[(y1+1)*stride+x0];
-  if(sum) for(int y=y0;y<=y1;++y) for(int x=x0;x<=x1;++x)
-    if(blocked(x,y) && overlap(world,origin_x+(x+.5)*resolution,origin_y+(y+.5)*resolution,resolution*.5)) return false;
+  if (sum) {
+    // A vertex of any candidate cell is at most one cell beyond the footprint
+    // bounding box. Bound the roundoff in an edge-relative projection once.
+    const double rounding_scale = 8 * std::numeric_limits<double>::epsilon() *
+        (std::max(xmax - xmin, ymax - ymin) + resolution);
+    for (int y = y0; y <= y1; ++y) for (int x = x0; x <= x1; ++x) {
+      if (blocked(x, y) && overlap(world, {origin_x + x * resolution, origin_y + y * resolution},
+                                   {origin_x + (x + 1) * resolution, origin_y + (y + 1) * resolution},
+                                   rounding_scale)) return false;
+    }
+  }
   if(cost) {
     *cost=0;
     world.push_back({s.x,s.y});

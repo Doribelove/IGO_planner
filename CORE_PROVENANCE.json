@@ -2,11 +2,13 @@
   "package": "igo_nav2_controller",
   "version": "0.1.0",
   "upstream_repository": "https://github.com/Doribelove/IGO_planner",
-  "original_core_commit": "ac87ef450bde039564b2d555cc27f53b7c5c7221",
+  "original_core_commit": "d167b4a571a7355c460ec92260a7789414920462",
   "core_sha256": {
     "include/igo_local_planner/core.h": "94c4c7fe69781390d3296af5c7bf6b6d9fe5c7d4a70768776519d6222895730b",
-    "src/core.cpp": "1302dee22cb9788599fdcc9fc37f0efb87a857c8ff699f9661fe96ff42305811",
-    "test/scenarios.cpp": "42c16323be3c3ea0d42517eba3f01951f0e6e2221a8655347f4d343ae4a1f583"
+    "src/core.cpp": "cf16ca4bbf8fa8fc87c0c94752b21c7c20555d3c15cf8d641d6ebbec273184b1",
+    "test/scenarios.cpp": "faeec0725eaac6de57f7df7a89186afe09824c1f332738969e1854885cc99df5",
+    "test/rotated_contact.cpp": "3a35ea43345706726318a7d80bd2df9dac6c69ddeb6ef23078eaaa5846b37006",
+    "test/footprint_contact_probe.cpp": "45606dbea55b0ba6516792df4eddc583a087b3b0a950057080efe285851eba45"
   },
   "publication_performed": false
 }
