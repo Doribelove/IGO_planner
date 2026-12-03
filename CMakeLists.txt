@@ -15,6 +15,8 @@ target_link_libraries(igo_plugin_load_check ${catkin_LIBRARIES})
 if(CATKIN_ENABLE_TESTING)
   # These master-free checks are CTest tests. Run from the workspace with:
   # (cd build && ctest -R '^igo_' --output-on-failure)
+  add_executable(igo_rotated_contact test/rotated_contact.cpp src/core.cpp)
+  add_test(NAME igo_rotated_contact COMMAND $<TARGET_FILE:igo_rotated_contact>)
   add_test(NAME igo_scenarios COMMAND $<TARGET_FILE:igo_scenarios>)
   # The executable itself cannot be used as a directory for CSV exports.
   add_test(NAME igo_scenarios_output_error COMMAND $<TARGET_FILE:igo_scenarios> $<TARGET_FILE:igo_scenarios>)

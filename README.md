@@ -181,7 +181,7 @@ rosrun igo_local_planner igo_scenarios /tmp/igo-core-results 0.18 1.2 31
 rosrun igo_local_planner igo_plugin_load_check
 ```
 
-核心场景、CSV 输出错误和插件装载检查已注册为 CTest 测试，可在上述工作区构建后运行：
+旋转外廓、核心场景、CSV 输出错误和插件装载检查已注册为 CTest 测试。工作区构建后运行以下命令。
 
 ```bash
 cd ~/igo_ws/build
@@ -199,3 +199,29 @@ rosrun igo_local_planner run_simulation.py --output /tmp/igo_simulation
 `ros_simulation.json` 保存三个目标的 action 状态、误差、诊断和轨迹，ROS 日志保存在同一输出目录。再次运行时使用新目录，避免与已有结果混合。示例只启动模拟节点，不包含实车驱动或传感器启动项。
 
 当前求解采用局部静态代价地图快照；移动障碍物的未来运动预测不在优化模型中。核心场景和 ROS 模拟闭环用于验证接口、约束与实现回归，实车效果还取决于实际反馈、转向执行与制动响应。
+
+### 栅格边界上的车体碰撞
+
+车体外廓和占用格共用一条边或一个顶点时，IGO 都应判为碰撞。下图取自同一张 5 × 5 合成栅格图。前两例的外廓刚好接触障碍，第三例把正方形外廓每边向内收 1 cm，留出真实间隙。图中判定来自修复前后两个版本各自的 `Grid::footprint()`。
+
+![栅格碰撞三组对照。修复前漏掉了边接触和角接触，修复后两者均判为碰撞；间隔 10 mm 的外廓在两个版本中均无碰撞。](docs/footprint-contacts.png)
+
+另以矩形和栅格的闭区间相交为基准，组合 4 种分辨率、4 个地图原点、3 个边界位置、两轴各 3 种浮点偏移及 9 个邻格，得到 **3,888 组**对照。修复前漏判 612 组、误报 109 组，修复后全部与几何基准一致。[修复与回归用例（PR #3）](https://github.com/Doribelove/IGO_planner/pull/3)
+
+在包含上述 PR 历史的仓库中运行以下命令，即可重建两版 C++ 核心、复算数据，导出 PNG、SVG 和逐例 JSON。依赖为 Git、C++14 编译器（`c++`）、Python 3、Matplotlib 和中文字体（如 Noto Sans CJK）。整个过程可离线运行。
+
+```bash
+python3 scripts/plot_footprint_contacts.py --output-dir /tmp/igo-footprint
+```
+
+#### 旋转外廓与障碍格角点
+
+旋转约 −36.87° 的矩形恰好贴住栅格右上角，再沿 x 轴平移 `dx`。矩形近边的单位法向量为 `(3/5, 4/5)`，因此与该角点的有符号法向距离为 `3 × dx / 5`。在这个构型中，零距离和负距离均应判为碰撞。测试还核对实际传入运算的两个边端点，确保平移没有在浮点变换中丢失。
+
+原实现把固定的 `1e-9` 加在未归一化轴的投影上。这样，相同的 **4.47 nm** 正间隙在边长 1.25 m 时被识别为分离，在边长 0.078125 m 时却被识别为碰撞。当前实现改用相对于边端点的投影，并按该投影的浮点精度估计舍入余量。这项改动处理的是数值边界。
+
+[旋转对照](test/rotated_contact.cpp)覆盖两种边长、两种顶点绕向、原点和一组平移后的地图坐标，以及接触两侧的三档距离（约 0.279 nm、4.47 nm、0.586 mm）。56 组输入中的误报从 12 次降至 0，两版均检出所有接触和穿入。主分支和 PR 的几何检查会运行这 56 组输入、3,888 组轴对齐对照及核心场景。本地可用 C++14 编译器单独运行旋转回归。
+
+```bash
+c++ -std=c++14 -O2 -Iinclude src/core.cpp test/rotated_contact.cpp -o /tmp/igo-rotated-contact && /tmp/igo-rotated-contact
+```
