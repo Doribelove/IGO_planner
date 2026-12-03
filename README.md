@@ -1,8 +1,8 @@
 # IGO Ackermann controller for Nav2 Jazzy
 
 `igo_nav2_controller::IGOController` is a CPU `nav2_core::Controller` plugin for
-Ubuntu24.04 / ROS2 Jazzy. It adapts the unchanged IGO optimizer from
-Doribelove/IGO_planner commit `ac87ef450bde039564b2d555cc27f53b7c5c7221`.
+Ubuntu24.04 / ROS2 Jazzy. Its bundled IGO optimizer and native geometry tests are copied from
+[upstream commit `d167b4a5`](https://github.com/Doribelove/IGO_planner/commit/d167b4a571a7355c460ec92260a7789414920462).
 This is the Ackermann local controller, not a global or coverage planner.
 
 This self-contained ROS2 source layout is prepared for the `ros2-jazzy` branch

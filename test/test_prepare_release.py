@@ -16,6 +16,8 @@ CORE_FILES = {
     "include/igo_local_planner/core.h": b"// synthetic core header\n",
     "src/core.cpp": b"// synthetic core implementation\n",
     "test/scenarios.cpp": b"// synthetic core scenarios\n",
+    "test/rotated_contact.cpp": b"// synthetic rotated cases\n",
+    "test/footprint_contact_probe.cpp": b"// synthetic axis-aligned cases\n",
 }
 IGNORED_NAMES = {".git", ".hg", ".svn", "build", "install", "log", "__pycache__"}
 
@@ -106,7 +108,7 @@ class PrepareReleaseTest(unittest.TestCase):
                 "package": "igo_nav2_controller",
                 "version": "0.1.0",
                 "upstream_repository": "https://github.com/Doribelove/IGO_planner",
-                "original_core_commit": "ac87ef450bde039564b2d555cc27f53b7c5c7221",
+                "original_core_commit": "d167b4a571a7355c460ec92260a7789414920462",
                 "core_sha256": hashes,
                 "publication_performed": False,
             },

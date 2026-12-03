@@ -24,16 +24,68 @@ std::vector<State> line(double length,int gear=1) {
   for(double t=0;t<=length+.0001;t+=.1) path.push_back({gear*t,0,0,0,0});
   return path;
 }
+void footprint_cell_contacts() {
+  Grid g;
+  g.width = g.height = 5;
+  g.resolution = 1.;
+  g.origin_x = g.origin_y = -2.;
+  g.cells.resize(g.width * g.height);
+  const State pose{.5, .5, 0.};
+  const std::vector<Point> square{{-.5, -.5}, {.5, -.5}, {.5, .5}, {-.5, .5}};
+  const std::vector<Point> inset{{-.49, -.49}, {.49, -.49}, {.49, .49}, {-.49, .49}};
+  for (int y = 1; y <= 3; ++y) {
+    for (int x = 1; x <= 3; ++x) {
+      if (x == 2 && y == 2) continue;
+      auto& cell = g.cells[y * g.width + x];
+      cell = 254;
+      g.prepare();
+      require(!g.footprint(pose, square), "missed edge or corner contact with adjacent cell");
+      require(g.footprint(pose, inset), "clearance to adjacent cell treated as contact");
+      cell = 0;
+    }
+  }
+  g.cells[g.width + 1] = 254;
+  g.prepare();
+  const std::vector<Point> triangle{{-.5, .5}, {.5, -.5}, {.5, .5}};
+  require(g.footprint(pose, triangle), "empty corner of footprint bounding box treated as contact");
+  g.cells[g.width + 1] = 0;
+  g.prepare();
+  require(g.footprint({-1.5, -1.5, 0.}, square), "footprint touching lower map boundary rejected");
+  require(!g.footprint({2.5, 2.5, 0.}, square), "footprint on the excluded upper map boundary accepted");
+
+  g.resolution = .1;
+  g.origin_x = .7;
+  g.origin_y = 0.;
+  g.cells[g.width + 2] = 254;
+  g.prepare();
+  const double edge = g.origin_x + 2 * g.resolution;
+  std::vector<Point> box{{.81, .11}, {edge, .11}, {edge, .19}, {.81, .19}};
+  require(!g.footprint({}, box), "rounded-down grid coordinate skipped an edge contact");
+  box[1].x = box[2].x = std::nextafter(edge, g.origin_x);
+  require(g.footprint({}, box), "roundoff closed a real gap to an occupied cell");
+}
+std::ofstream open_csv(const std::string& path) {
+  std::ofstream file(path);
+  if (!file) throw std::runtime_error("Cannot open scenario CSV: " + path);
+  file.exceptions(std::ios::failbit | std::ios::badbit);
+  return file;
+}
 void closed_loop(const char* name,const std::vector<State>& path,Parameters p,Grid g,int gear,int steps=400) {
   Optimizer optimizer(optimizer_seed);State s=path.front();size_t nearest=0;std::vector<double> times;
-  std::ofstream trace,reference,world;
+  std::ofstream trace;
   if(!output.empty()) {
-    trace.open(output+"/"+name+"_trace.csv");trace<<"time,x,y,yaw,v,omega\n0,"<<s.x<<","<<s.y<<","<<s.yaw<<",0,0\n";
-    reference.open(output+"/"+name+"_reference.csv");reference<<"x,y,yaw\n";
+    const auto prefix = output + "/" + name;
+    trace = open_csv(prefix + "_trace.csv");
+    trace<<"time,x,y,yaw,v,omega\n0,"<<s.x<<","<<s.y<<","<<s.yaw<<",0,0\n";
+    auto reference = open_csv(prefix + "_reference.csv");
+    reference<<"x,y,yaw\n";
     for(auto q:path) reference<<q.x<<","<<q.y<<","<<q.yaw<<"\n";
-    world.open(output+"/"+name+"_obstacles.csv");world<<"x,y,cost\n";
+    reference.close();
+    auto world = open_csv(prefix + "_obstacles.csv");
+    world<<"x,y,cost\n";
     for(unsigned y=0;y<g.height;++y) for(unsigned x=0;x<g.width;++x)
       if(g.cells[y*g.width+x]) world<<g.origin_x+(x+.5)*g.resolution<<","<<g.origin_y+(y+.5)*g.resolution<<","<<int(g.cells[y*g.width+x])<<"\n";
+    world.close();
   }
   bool reached=false;double peak_cross=0,distance=0;int forward=0,reverse=0;
   for(int k=0;k<steps;++k) {
@@ -60,9 +112,10 @@ void closed_loop(const char* name,const std::vector<State>& path,Parameters p,Gr
     State next=Optimizer::advance(s,r.command,p.period,p);
     require(g.footprint(next,footprint),"simulated footprint collision");
     distance+=std::hypot(next.x-s.x,next.y-s.y);s=next;
-    if(trace) trace<<(k+1)*p.period<<","<<s.x<<","<<s.y<<","<<s.yaw<<","<<s.v<<","<<s.omega<<"\n";
+    if(trace.is_open()) trace<<(k+1)*p.period<<","<<s.x<<","<<s.y<<","<<s.yaw<<","<<s.v<<","<<s.omega<<"\n";
     if(std::hypot(s.x-path.back().x,s.y-path.back().y)<.25 && std::abs(angle(s.yaw-path.back().yaw))<.25) {reached=true;break;}
   }
+  if (trace.is_open()) trace.close();
   std::sort(times.begin(),times.end());
   std::cout<<"{\"case\":\""<<name<<"\",\"reached\":"<<(reached?"true":"false")
     <<",\"steps\":"<<times.size()<<",\"x\":"<<s.x<<",\"y\":"<<s.y<<",\"yaw\":"<<s.yaw
@@ -108,6 +161,7 @@ int main(int argc,char** argv) {
     Parameters p;Grid g=grid();Optimizer optimizer;
     if(argc>3) {p.deceleration=std::stod(argv[2]);p.stopping_delay=std::stod(argv[3]);}
     if(argc>4) optimizer_seed=static_cast<unsigned>(std::stoul(argv[4]));
+    footprint_cell_contacts();
     // A point inside the large front attachment must collide even when all
     // polygon vertices and the vehicle centre are free.
     obstacle(g,.85,.15,.95,.25);require(!g.footprint({},footprint),"interior obstacle missed");
