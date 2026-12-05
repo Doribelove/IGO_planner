@@ -7,6 +7,7 @@ on:
       - 'src/core.cpp'
       - 'include/igo_local_planner/core.h'
       - 'test/**'
+      - 'scripts/run_core_regressions.sh'
       - '.github/workflows/footprint.yml'
   pull_request:
     branches: [main]
@@ -14,6 +15,7 @@ on:
       - 'src/core.cpp'
       - 'include/igo_local_planner/core.h'
       - 'test/**'
+      - 'scripts/run_core_regressions.sh'
       - '.github/workflows/footprint.yml'
 
 permissions:
@@ -27,17 +29,5 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Build native C++14 regression tests
-        run: |
-          c++ -std=c++14 -O2 -Iinclude -c src/core.cpp -o "$RUNNER_TEMP/core.o"
-          for test in rotated_contact footprint_contact_probe scenarios; do
-            c++ -std=c++14 -O2 -Iinclude "test/$test.cpp" "$RUNNER_TEMP/core.o" -o "$RUNNER_TEMP/$test"
-          done
-      - name: Verify rotated contacts
-        run: '"$RUNNER_TEMP/rotated_contact"'
-      - name: Verify axis-aligned contacts
-        run: |
-          "$RUNNER_TEMP/footprint_contact_probe" > "$RUNNER_TEMP/contacts.csv"
-          grep -Fx 'matrix,3888,0,0' "$RUNNER_TEMP/contacts.csv"
-      - name: Run core scenarios
-        run: '"$RUNNER_TEMP/scenarios"'
+      - name: Run standalone C++14 regressions
+        run: bash scripts/run_core_regressions.sh
