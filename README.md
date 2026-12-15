@@ -11,6 +11,14 @@ IGO（Information-Geometric Optimization）在 CPU 上优化阿克曼车辆的�
 
 `igo_nav2_controller` 已于 2026-11-16 加入 [ROS Jazzy 源码登记](https://github.com/ros/rosdistro/pull/55324)。在 [ROS Index](https://index.ros.org/?pkgs=igo_nav2_controller&search_packages=true#jazzy) 中选择 Jazzy，搜索该包名；网站搜索随索引构建更新。当前通过源码构建安装，apt 二进制发布另行跟进。
 
+## IGO · 连续绕障与窄门通行
+
+[![播放 IGO 闭环仿真，阿克曼清扫车连续绕障后通过窄门](docs/media/igo-slalom-poster.jpg)](https://doribelove.github.io/projects/#igo-video)
+
+[▶ 播放闭环仿真 · 48 秒](https://doribelove.github.io/projects/#igo-video) · [MP4 · 1080p](https://doribelove.github.io/media/igo-slalom.mp4)
+
+使用 [ROS 2 Jazzy 分支的 IGO 控制内核](https://github.com/Doribelove/IGO_planner/tree/ros2-jazzy/core)进行闭环仿真。车辆绕过三个交错货箱，左转 90° 后穿过 1.60 米宽的窄门，389 个控制周期共行驶 25.94 米。第 16 秒起可看到控制器如何从多轮采样中选出一条轨迹。
+
 ## ROS 1 Noetic 使用说明
 
 `igo_local_planner` 是面向阿克曼车辆的 ROS 1 `nav_core::BaseLocalPlanner` 插件，支持 ROS Noetic / catkin。它接收现有全局规划器的路径，在局部代价地图上使用对角高斯 IGO（Information-Geometric Optimization）优化速度和曲率序列，向 `move_base` 返回 `geometry_msgs/Twist`。
