@@ -10,6 +10,14 @@ in the existing repository. The main branch retains the original ROS1 Noetic
 package. ROS2 source publication is separate from an official ROS distribution
 release, and does not imply ROS/Nav2 maintainer acceptance.
 
+## IGO in motion · Slalom and narrow passage
+
+[![Watch the Ackermann sweeper navigate staggered crates and a narrow passage](docs/media/igo-slalom-poster.jpg)](https://doribelove.github.io/projects/#igo-video)
+
+[▶ Watch the simulation · 48 s](https://doribelove.github.io/projects/#igo-video) · [MP4 · 1080p](https://doribelove.github.io/media/igo-slalom.mp4)
+
+This closed-loop simulation runs the [Jazzy controller core](core) for 389 control cycles. The vehicle travels 25.94 m, weaving around three staggered crates, turning left 90° and passing through a 1.60 m opening. At 0:16, the video shows four rounds of trajectory sampling near the second crate.
+
 ## Reproduce from this self-contained source root
 
 ```bash
