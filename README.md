@@ -19,6 +19,35 @@ IGO（Information-Geometric Optimization）在 CPU 上优化阿克曼车辆的�
 
 使用 [ROS 2 Jazzy 分支的 IGO 控制内核](https://github.com/Doribelove/IGO_planner/tree/ros2-jazzy/core)进行闭环仿真。车辆绕过三个交错货箱，左转 90° 后穿过 1.60 米宽的窄门，389 个控制周期共行驶 25.94 米。第 16 秒起可看到控制器如何从多轮采样中选出一条轨迹。
 
+## Docker 快速体验
+
+用 [IGO Scenarios](https://github.com/Doribelove/IGO_planner/pkgs/container/igo-scenarios) 在 CPU 上跑直行、倒车、前进弯道、倒车弯道、自动倒车和局部绕障。镜像支持 Linux amd64 和 arm64，无需安装 ROS。
+
+```bash
+docker run --rm ghcr.io/doribelove/igo-scenarios:0.1.0
+```
+
+终端逐行输出 JSON，包含两次延迟停车检查和六组行驶结果。最后一行是 `{"tests":"passed","hardware_motion":false}`。加上 `--help` 可查看制动减速度、响应延迟和随机种子的用法。
+
+要查看清扫车怎样绕开障碍物，可以把仿真结果写到本机目录。每组生成实际轨迹 `*_trace.csv`、参考路径 `*_reference.csv` 和障碍栅格 `*_obstacles.csv`。对比 `local_obstacle_detour` 的三份文件即可复现绕障路径。
+
+```bash
+mkdir -p igo-results
+docker run --rm --user "$(id -u):$(id -g)" --mount "type=bind,src=$PWD/igo-results,dst=/out" ghcr.io/doribelove/igo-scenarios:0.1.0 /out
+```
+
+<details>
+<summary>在 Windows PowerShell 中导出 CSV（Docker Desktop 使用 Linux 容器）</summary>
+
+```powershell
+$out = (New-Item -ItemType Directory -Force -Path .\igo-results).FullName
+docker run --rm --mount "type=bind,src=$out,dst=/out" ghcr.io/doribelove/igo-scenarios:0.1.0 /out
+```
+
+</details>
+
+也可以在本仓库根目录用 `docker build -t igo-scenarios .` 构建，再运行 `docker run --rm igo-scenarios`。
+
 ## ROS 1 Noetic 使用说明
 
 `igo_local_planner` 是面向阿克曼车辆的 ROS 1 `nav_core::BaseLocalPlanner` 插件，支持 ROS Noetic / catkin。它接收现有全局规划器的路径，在局部代价地图上使用对角高斯 IGO（Information-Geometric Optimization）优化速度和曲率序列，向 `move_base` 返回 `geometry_msgs/Twist`。

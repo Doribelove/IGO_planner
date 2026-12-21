@@ -157,6 +157,14 @@ void delayed_stop(int gear,Parameters p) {
 }
 int main(int argc,char** argv) {
   try {
+    if (argc == 2 && (std::string(argv[1]) == "--help" || std::string(argv[1]) == "-h")) {
+      std::cout << "Usage: " << argv[0] << " [output_dir [deceleration stopping_delay [seed]]]\n"
+                << "Run six Ackermann driving scenarios and two delayed stops on the CPU.\n"
+                << "Results are printed as JSON Lines. An existing writable directory enables\n"
+                << "CSV export of trajectories, reference paths and obstacles.\n"
+                << "Defaults: deceleration 0.18 m/s^2, stopping delay 1.2 s, seed 17.\n";
+      return 0;
+    }
     if(argc>1) output=argv[1];
     Parameters p;Grid g=grid();Optimizer optimizer;
     if(argc>3) {p.deceleration=std::stod(argv[2]);p.stopping_delay=std::stod(argv[3]);}

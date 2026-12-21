@@ -1,0 +1,5 @@
+**
+!LICENSE
+!include/igo_local_planner/core.h
+!src/core.cpp
+!test/scenarios.cpp
