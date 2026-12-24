@@ -1,15 +1,26 @@
 # IGO 阿克曼局部规划器
 
-IGO（Information-Geometric Optimization）在 CPU 上优化阿克曼车辆的局部速度与曲率序列。本仓库分别提供 ROS 1 `move_base` 和 ROS 2 Nav2 接口，请按运行环境选择分支：
+IGO（Information-Geometric Optimization）在 CPU 上优化阿克曼车辆的局部速度与曲率序列。同一套优化核心提供 ROS 1 `move_base` 和 ROS 2 Nav2 两种接口。
 
 | 运行环境 | 分支 | ROS 包名 | 接口与使用入口 |
 |---|---|---|---|
 | ROS 1 Noetic / catkin | [`main`](https://github.com/Doribelove/IGO_planner/tree/main) | `igo_local_planner` | `nav_core::BaseLocalPlanner`；见下文 |
-| Ubuntu 24.04 / ROS 2 Jazzy / colcon | [`ros2-jazzy`](https://github.com/Doribelove/IGO_planner/tree/ros2-jazzy) | `igo_nav2_controller` | `nav2_core::Controller`；[Jazzy 源码安装与验证](docs/ROS2_JAZZY.md) |
+| Ubuntu 24.04 / ROS 2 Jazzy | [`ros2-jazzy`](https://github.com/Doribelove/IGO_planner/tree/ros2-jazzy) | `igo_nav2_controller` | `nav2_core::Controller` · [安装与验证](docs/ROS2_JAZZY.md) |
 
-**Using ROS 2 / Nav2? Check out `ros2-jazzy` and follow the [Jazzy source-build guide](docs/ROS2_JAZZY.md).** The default `main` branch contains the ROS 1 package.
+## ROS 2 Jazzy · APT 安装
 
-`igo_nav2_controller` 已于 2026-11-16 加入 [ROS Jazzy 源码登记](https://github.com/ros/rosdistro/pull/55324)。在 [ROS Index](https://index.ros.org/?pkgs=igo_nav2_controller&search_packages=true#jazzy) 中选择 Jazzy，搜索该包名；网站搜索随索引构建更新。当前通过源码构建安装，apt 二进制发布另行跟进。
+在已配置 [ROS 2 Jazzy 软件源](https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html) 的 Ubuntu 24.04 上，amd64 和 arm64 均可直接安装 Nav2 控制器。
+
+```bash
+sudo apt update
+sudo apt install ros-jazzy-igo-nav2-controller
+source /opt/ros/jazzy/setup.bash
+ros2 run igo_nav2_controller igo_nav2_plugin_load_check
+```
+
+最后一条命令加载插件，成功时输出 `{"plugin_loaded":true,"hardware_motion":false}`。接入已有 Nav2 系统时，参考[控制器配置](https://github.com/Doribelove/IGO_planner/blob/ros2-jazzy/config/controller_server.yaml)和[接入说明](docs/ROS2_JAZZY.md)。
+
+[ROS Index](https://index.ros.org/p/igo_nav2_controller/) · [Jazzy 0.1.0-1 发行记录](https://github.com/ros/rosdistro/pull/56212) · [二进制包](https://repo.ros2.org/ubuntu/main/pool/main/r/ros-jazzy-igo-nav2-controller/) · [English guide](https://github.com/Doribelove/IGO_planner/tree/ros2-jazzy#install-with-apt)
 
 ## IGO · 连续绕障与窄门通行
 
