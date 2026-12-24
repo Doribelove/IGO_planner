@@ -1,9 +1,15 @@
-# ROS2 / Nav2 release preparation
+# ROS 2 Jazzy release checklist
 
-Verified against official sources on 2026-11-10. This checklist was prepared
-before the first authorized source publication. Source publication, tags,
-registration, release repositories and binary release are separate steps;
-check their actual verified status rather than assuming they occurred.
+## Released packages
+
+[IGO 0.1.0](https://github.com/Doribelove/IGO_planner/tree/jazzy-0.1.0) is available
+as `ros-jazzy-igo-nav2-controller` for Ubuntu 24.04 on amd64 and arm64.
+See the [installation instructions](../README.md#install-with-apt) and [package files](https://repo.ros2.org/ubuntu/main/pool/main/r/ros-jazzy-igo-nav2-controller/).
+
+- [ROS Index](https://index.ros.org/p/igo_nav2_controller/) · [Source registration](https://github.com/ros/rosdistro/pull/55324)
+- [Bloom release 0.1.0-1](https://github.com/ros/rosdistro/pull/56212) · [Release repository](https://github.com/ros2-gbp/igo_nav2_controller-release)
+
+The following checklist covers the steps for preparing and verifying a release.
 
 ## Four separate outcomes
 
@@ -37,7 +43,7 @@ None of these constitutes hardware validation or safety certification.
   has not been tested; release contact validity remains an owner decision.
 - Audit authorship and licenses of all included sources. The BSD text exists,
   but its presence is not proof of third-party ownership or patent clearance.
-- Review versioning and release notes. This adaptation is not yet published.
+- Review the version, changelog and release notes before tagging the source.
 - Place generated self-contained source at the root of an authorized dedicated
   ROS2 branch/repository before bloom. The nested development layout keeps the
   original Noetic package usable, but is not directly suitable for bloom's
@@ -64,10 +70,6 @@ None of these constitutes hardware validation or safety certification.
   review its generated distribution PR and monitor buildfarm/testing/sync.
 - Confirm exact upstream and release commits, binary availability and a clean
   apt install before announcing official distribution availability.
-
-The user has not authorized this local workflow to accept new legal agreements
-or make financial/contract commitments. Community communication and technical
-publication decisions remain subject to their applicable authorization scope.
 
 ## Optional Nav2 upstream contribution
 

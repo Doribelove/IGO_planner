@@ -1,14 +1,26 @@
 # IGO Ackermann controller for Nav2 Jazzy
 
-`igo_nav2_controller::IGOController` is a CPU `nav2_core::Controller` plugin for
-Ubuntu24.04 / ROS2 Jazzy. Its bundled IGO optimizer and native geometry tests are copied from
-[upstream commit `d167b4a5`](https://github.com/Doribelove/IGO_planner/commit/d167b4a571a7355c460ec92260a7789414920462).
-This is the Ackermann local controller, not a global or coverage planner.
+The `igo_nav2_controller::IGOController` plugin runs on the CPU. It follows a
+Nav2 path by optimizing speed and curvature for an Ackermann vehicle.
 
-This self-contained ROS2 source layout is prepared for the `ros2-jazzy` branch
-in the existing repository. The main branch retains the original ROS1 Noetic
-package. ROS2 source publication is separate from an official ROS distribution
-release, and does not imply ROS/Nav2 maintainer acceptance.
+## Install with APT
+
+Use Ubuntu 24.04 (amd64 or arm64) with the [ROS 2 Jazzy package repository](https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html)
+configured. In a fresh Bash shell, install the package and check that pluginlib
+can load the controller.
+
+```bash
+sudo apt update
+sudo apt install ros-jazzy-igo-nav2-controller
+source /opt/ros/jazzy/setup.bash
+ros2 run igo_nav2_controller igo_nav2_plugin_load_check
+```
+
+The check prints `{"plugin_loaded":true,"hardware_motion":false}` on success.
+To use the controller in Nav2, merge the [controller parameters](config/controller_server.yaml)
+into your existing configuration. See the [integration contract](#integration-contract).
+
+[ROS Index](https://index.ros.org/p/igo_nav2_controller/) · [Jazzy release 0.1.0-1](https://github.com/ros/rosdistro/pull/56212) · [Debian packages](https://repo.ros2.org/ubuntu/main/pool/main/r/ros-jazzy-igo-nav2-controller/) · [中文安装指南](https://github.com/Doribelove/IGO_planner/blob/main/docs/ROS2_JAZZY.md)
 
 ## IGO in motion · Slalom and narrow passage
 
@@ -18,7 +30,11 @@ release, and does not imply ROS/Nav2 maintainer acceptance.
 
 This closed-loop simulation runs the [Jazzy controller core](core) for 389 control cycles. The vehicle travels 25.94 m, weaving around three staggered crates, turning left 90° and passing through a 1.60 m opening. At 0:16, the video shows four rounds of trajectory sampling near the second crate.
 
-## Reproduce from this self-contained source root
+## Build and test from source
+
+For development, start in a fresh shell at the root of the `ros2-jazzy` branch
+with Jazzy, rosdep and colcon installed. The [main branch](https://github.com/Doribelove/IGO_planner/tree/main)
+contains the ROS 1 Noetic package.
 
 ```bash
 source /opt/ros/jazzy/setup.bash
@@ -62,27 +78,13 @@ planner, costmaps and the real chassis configuration.
 - The core models a local static costmap snapshot, not future obstacle motion.
   Actual emergency stop and certified safety remain the robot system's job.
 
-## Evidence and limits
+## Tests and release history
 
-Clean real Jazzy builds, install-only pluginlib loading, 56 plugin gtests,
-original core scenarios, rosdep resolution and real ControllerServer synthetic
-Forward/Reverse/cancel actions passed. Both the development layout and a clean
-self-contained source build were checked. Full results and limits are in
-`docs/VALIDATION.md` and `test/results/2026-11-10/`.
+The [validation report](docs/VALIDATION.md) covers plugin loading, core
+scenarios and ControllerServer tests for forward motion, reverse motion and
+cancellation. See the [test logs](test/results/2026-11-10/), [Jazzy CI](https://github.com/Doribelove/IGO_planner/actions/workflows/nav2-jazzy.yml?query=branch%3Aros2-jazzy)
+and [release checklist](docs/RELEASE_CHECKLIST.md).
 
-These are software/synthetic tests, not new-wrapper hardware validation,
-ROS certification, official binary distribution or Nav2 maintainer acceptance.
-ARM64, other ROS distros, actuator/brake behavior and long-duration tests remain
-unverified. Check this repository's GitHub Actions for the exact commit's remote CI status;
-the recorded local results do not by themselves imply a remote CI pass.
-
-The existing public issue tracker is
-https://github.com/Doribelove/IGO_planner/issues . Repository ownership and
-maintainer contact/release decisions remain with the owner. No new long-term
-support commitment is made by this candidate.
-
-License: BSD-3-Clause, retained in LICENSE. Core provenance hashes are recorded
-in CORE_PROVENANCE.json. Its publication_performed flag describes the source
-preparation helper, which does not publish; it is not the branch availability
-status. See docs/RELEASE_CHECKLIST.md for the distinct source,
-ROS Index, apt binary and optional Nav2-upstream steps.
+The bundled optimizer and geometry tests originate from
+[commit `d167b4a5`](https://github.com/Doribelove/IGO_planner/commit/d167b4a571a7355c460ec92260a7789414920462).
+[Core provenance](CORE_PROVENANCE.json) · [BSD-3-Clause license](LICENSE) · [Report an issue](https://github.com/Doribelove/IGO_planner/issues)

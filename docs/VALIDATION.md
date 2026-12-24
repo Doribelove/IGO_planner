@@ -105,14 +105,13 @@ as passes.
 - The recorded local tests predate initial GitHub Actions execution. Check the
   published commit's actual GitHub Actions result; these local results alone
   are not evidence of a remote CI pass.
-- No ROS Index/apt release or Nav2-maintainer acceptance. The official Jazzy
-  rosdistro distribution file checked on this date contained no IGO entry or
-  Doribelove/IGO_planner source URL (blob
-  `7eb484de5dcfdf2872706790f9e8ddc104a64f4c`).
+- The November validation predates the [ROS Index entry](https://github.com/ros/rosdistro/pull/55324) and
+  [Jazzy binary release](https://github.com/ros/rosdistro/pull/56212). The distribution file at the time
+  was blob `7eb484de5dcfdf2872706790f9e8ddc104a64f4c`.
 
 Raw build/test XML, ControllerServer action/command logs, rosdep result and
 machine-readable summary accompany the local deliverable. See README for
-reproduction and RELEASE_CHECKLIST.md for the remaining publication stages.
+reproduction and the [release checklist](RELEASE_CHECKLIST.md) for package availability.
 
 ## Source-preparation regression fix before review
 
