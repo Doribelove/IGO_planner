@@ -718,6 +718,17 @@ TEST_F(ControllerTest, ReverseSyntheticClosedLoopReachesAndStops)
   closedLoop(line(2.0, -1), -1, 250);
 }
 
+TEST_F(ControllerTest, SparseReversePlanKeepsTheRequestedGoalYaw)
+{
+  start({rclcpp::Parameter("FollowPath.motion_direction_mode", -1)});
+  checker_.xy = 0.2;
+  checker_.yaw = 0.25;
+  nav_msgs::msg::Path path;
+  path.header.frame_id = "map";
+  path.poses = {poseAt(), poseAt(-2.0)};
+  closedLoop(path, -1, 140);
+}
+
 TEST_F(ControllerTest, AutomaticDirectionCanReverseWithoutChangingBodyYaw)
 {
   start({rclcpp::Parameter("FollowPath.global_plan_overwrite_orientation", false)});
