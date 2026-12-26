@@ -41,21 +41,32 @@ bool overlap(const std::vector<Point>& polygon, Point lower, Point upper, double
   }
   return true;
 }
-struct Match { double distance=0,yaw=0,arc=0; size_t index=0; };
+struct Match { double distance=0,fraction=0,arc=0; size_t index=0; };
 Match nearest(const State& s,const std::vector<State>& path,const std::vector<double>& arc,
               size_t previous=0) {
   Match best; best.distance=1e100; best.index=previous;
-  if(path.size()==1) return {std::hypot(s.x-path[0].x,s.y-path[0].y),path[0].yaw,0,0};
+  if(path.size()==1) return {std::hypot(s.x-path[0].x,s.y-path[0].y),0,0,0};
   // Local monotone matching avoids shortcuts at crossing/returning sweep lines.
   for(size_t j=previous;j+1<path.size();++j) {
     if(arc[j]-arc[previous]>2.) break;
     const double dx=path[j+1].x-path[j].x,dy=path[j+1].y-path[j].y;
     const double t=clamp(((s.x-path[j].x)*dx+(s.y-path[j].y)*dy)/(sq(dx)+sq(dy)+1e-15),0,1);
     const double d=std::hypot(s.x-path[j].x-t*dx,s.y-path[j].y-t*dy);
-    if(d<best.distance) best={d,angle(path[j].yaw+t*angle(path[j+1].yaw-path[j].yaw)),
-                              arc[j]+t*(arc[j+1]-arc[j]),j};
+    if(d<best.distance) best={d,t,arc[j]+t*(arc[j+1]-arc[j]),j};
   }
   return best;
+}
+double reference_yaw(const std::vector<State>& path, const Match& match,
+                     bool reverse_tangents, bool terminal) {
+  // Convert travel tangents to body headings before interpolation. The
+  // terminal pose already carries the requested body yaw, even in reverse.
+  auto body_yaw = [&](size_t i) {
+    const bool is_goal = terminal && i + 1 == path.size();
+    return reverse_tangents && !is_goal ? path[i].yaw - std::acos(-1.) : path[i].yaw;
+  };
+  const double from = body_yaw(match.index);
+  if (match.index + 1 == path.size()) return from;
+  return angle(from + match.fraction * angle(body_yaw(match.index + 1) - from));
 }
 Control sampled(const std::vector<double>& u,double time,const Parameters& p) {
   const double f=clamp(time/(p.horizon/(p.knots-1)),0,p.knots-1.);
@@ -123,8 +134,8 @@ Evaluation evaluate(const std::vector<double>& u,const State& start,
     }
     if(t==0) {out.first=setpoint;out.omega=command.omega;}
     const auto match=nearest(next,ref,arc,index);index=match.index;last_progress=match.arc;
-    double heading=angle(next.yaw-match.yaw);
-    if(p.overwrite_orientation && next.v<0) heading=angle(heading+M_PI);
+    const double target_yaw = reference_yaw(ref, match, p.overwrite_orientation && next.v < 0, terminal);
+    const double heading = angle(next.yaw - target_yaw);
     score+=dt*(p.path_weight*sq(match.distance)+p.heading_weight*sq(heading)+
                p.obstacle_weight*sq(obstacle/252.)+.04*sq(next.omega)+.02*sq(next.v-s.v)+
                p.steering_weight*sq((next.steering-wheel_angle(s,p))/dt));
