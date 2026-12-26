@@ -5,8 +5,8 @@
   "original_core_commit": "d167b4a571a7355c460ec92260a7789414920462",
   "core_sha256": {
     "include/igo_local_planner/core.h": "94c4c7fe69781390d3296af5c7bf6b6d9fe5c7d4a70768776519d6222895730b",
-    "src/core.cpp": "cf16ca4bbf8fa8fc87c0c94752b21c7c20555d3c15cf8d641d6ebbec273184b1",
-    "test/scenarios.cpp": "faeec0725eaac6de57f7df7a89186afe09824c1f332738969e1854885cc99df5",
+    "src/core.cpp": "359250d1f9b195823c48f498d11cd92a4936c0376b87d8e6b6c255fcaeaa2d66",
+    "test/scenarios.cpp": "83c453a61ca4334460e0bf3a69a113d45b014ffcb2e82f6e61da78fa08f8cd0a",
     "test/rotated_contact.cpp": "3a35ea43345706726318a7d80bd2df9dac6c69ddeb6ef23078eaaa5846b37006",
     "test/footprint_contact_probe.cpp": "45606dbea55b0ba6516792df4eddc583a087b3b0a950057080efe285851eba45"
   },
