@@ -24,6 +24,32 @@ std::vector<State> line(double length,int gear=1) {
   for(double t=0;t<=length+.0001;t+=.1) path.push_back({gear*t,0,0,0,0});
   return path;
 }
+void reverse_terminal_heading() {
+  // Every candidate is still reversing after one step. Compare the same
+  // physical heading expressed as a path tangent and as an explicit body yaw.
+  Parameters p;
+  p.direction=-1;
+  p.horizon=p.period;
+  const State start{-1.,0.,0.,-.3,0.};
+  const Grid g=grid();
+  const double pi=std::acos(-1.);
+  auto check=[&](std::vector<State> ref,bool terminal) {
+    p.overwrite_orientation=false;
+    auto body=Optimizer().solve(start,ref,g,footprint,p,terminal);
+    for(size_t i=0;i<ref.size();++i)
+      if(!terminal || i+1<ref.size()) ref[i].yaw=angle(ref[i].yaw+pi);
+    p.overwrite_orientation=true;
+    auto tangent=Optimizer().solve(start,ref,g,footprint,p,terminal);
+    require(body.valid && tangent.valid && body.command.v<0 && tangent.command.v<0,
+            "expected two feasible reverse commands");
+    require(std::abs(body.cost-tangent.cost)<1e-9,
+            "reverse tangent and body headings give different tracking costs");
+  };
+  check({{0.,0.,0.},{-2.,0.,0.}},true);
+  check({{0.,0.,0.},{-2.,0.,.25}},true);
+  check({{-2.,0.,0.}},true);
+  check({{0.,0.,0.},{-2.,0.,0.}},false);
+}
 void footprint_cell_contacts() {
   Grid g;
   g.width = g.height = 5;
@@ -170,6 +196,7 @@ int main(int argc,char** argv) {
     if(argc>3) {p.deceleration=std::stod(argv[2]);p.stopping_delay=std::stod(argv[3]);}
     if(argc>4) optimizer_seed=static_cast<unsigned>(std::stoul(argv[4]));
     footprint_cell_contacts();
+    reverse_terminal_heading();
     // A point inside the large front attachment must collide even when all
     // polygon vertices and the vehicle centre are free.
     obstacle(g,.85,.15,.95,.25);require(!g.footprint({},footprint),"interior obstacle missed");
